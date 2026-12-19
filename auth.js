@@ -16,12 +16,16 @@ function loadScript(src) {
   });
 }
 
+// パソコンで確認するとき（localhost）は LINE を使わずに動かす
+const IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const LIFF_ID = IS_LOCAL ? '' : CONFIG.LIFF_ID;
+
 // デモ用の「お客さんを切り替える」などを出すかどうか
-export const isDemoUser = () => CONFIG.MODE !== 'firebase' && !CONFIG.LIFF_ID;
+export const isDemoUser = () => CONFIG.MODE !== 'firebase' && !LIFF_ID;
 
 async function lineProfile() {
   await loadScript('https://static.line-scdn.net/liff/edge/2/sdk.js');
-  await window.liff.init({ liffId: CONFIG.LIFF_ID });
+  await window.liff.init({ liffId: LIFF_ID });
   if (!window.liff.isLoggedIn()) {
     window.liff.login({ redirectUri: location.href });
     return new Promise(() => {}); // ログイン画面へ移動するので待つ
@@ -31,7 +35,7 @@ async function lineProfile() {
 }
 
 export async function getCustomer() {
-  const line = CONFIG.LIFF_ID ? await lineProfile() : null;
+  const line = LIFF_ID ? await lineProfile() : null;
   if (CONFIG.MODE === 'firebase') {
     const { signInCustomer } = await import('./firebase.js');
     const u = await signInCustomer();

@@ -17,7 +17,7 @@ export const CONFIG = {
   },
 
   // LINE Developers で作った LIFF アプリの ID。空のときは LINE を使わずに動く（ブラウザで試す用）。
-  LIFF_ID: '',
+  LIFF_ID: '2013281204-6wpXNM3t',
 
   // 管理画面のパスコード（デモモードだけで使う。本番はメールアドレスとパスワードでログイン）
   ADMIN_PASSCODE: '1234',

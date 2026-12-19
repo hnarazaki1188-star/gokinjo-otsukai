@@ -255,7 +255,7 @@ async function renderConfirm() {
 
 function doneNote() {
   if (st.sentToChat) return 'このLINEのトークに予約内容を送りました。';
-  if (store.CAN_NOTIFY) return '確認のメッセージをLINEでお送りしました。';
+  if (store.CAN_NOTIFY && isDemoUser()) return '確認のメッセージをLINEでお送りしました。';
   return '「予約を見る」からいつでも確認できます。';
 }
 
