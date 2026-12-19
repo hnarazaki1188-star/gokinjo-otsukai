@@ -210,6 +210,7 @@ async function renderForm() {
     </div>
     <div class="err" id="outnote" ${checkArea(st.draft.zip, st.settings.areaZips) === 'out' ? '' : 'hidden'}>
       申し訳ありません。この地域にはまだ配達できません。${areaNoteHtml() ? `<br>${areaNoteHtml()}` : ''}
+      <br>この地域でも使いたい方は、LINEのトークで「エリア希望：町名」と送ってください。希望の多い地域から広げていきます。
     </div>
     ${areaNoteHtml() ? `<p class="sub">${areaNoteHtml()}</p>` : ''}
     <label class="f" for="address">住所（建物名・部屋番号まで）</label>
