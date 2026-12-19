@@ -14,7 +14,7 @@
 
 ## 1. Firebase
 
-ToDo アプリとは混ぜないように、おつかい便用のプロジェクトを新しく 1 つ作ります。
+ToDo アプリとは混ぜないように、ご近所お使いサービス用のプロジェクトを新しく 1 つ作ります。
 
 1. https://console.firebase.google.com/ を開き、「プロジェクトを追加」を押す
    - 名前の例：`gokinjo-otsukai`
@@ -48,7 +48,7 @@ ToDo アプリとは混ぜないように、おつかい便用のプロジェク
 ### 2-1. LINE 公式アカウント
 
 まだなら作ります（https://entry.line.biz/ → 「LINEアカウントでログイン」）。
-LINE Official Account Manager の「設定」→「Messaging API」で **Messaging API を利用する** を押すと、LINE Developers のチャネルが自動でできます（プロバイダー名は `ご近所おつかい便` などで OK）。
+LINE Official Account Manager の「設定」→「Messaging API」で **Messaging API を利用する** を押すと、LINE Developers のチャネルが自動でできます（プロバイダー名は `ご近所お使いサービス` などで OK）。
 
 ### 2-2. LIFF アプリ（LINE の中で開く予約画面）
 

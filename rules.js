@@ -1,4 +1,5 @@
 // 料金・枠・入力チェックなど、保存先（デモ / Firebase）に関係なく同じルール。
+import { CONFIG } from './config.js';
 import { slotStart, slotLabel, itemLine, checkArea, normalizeZip, fmtZip } from './util.js';
 
 export const DEFAULT_SETTINGS = () => ({
@@ -145,7 +146,7 @@ export function policySections(s) {
   ];
   if (s.okihai) {
     absent.push(
-      '「不在なら置き配でOK」を選んだ方：玄関の前に置いて、写真をLINEでお送りします。代金はあとからお支払いください。冷蔵・冷凍品やアイスがあるときは置き配しません。',
+      '「不在なら置き配でOK」を選んだ方：玄関の前に置いて、写真をLINEでお送りします。代金はあとからPayPayでお支払いください。冷蔵・冷凍品やアイスがあるときは置き配しません。',
       'それ以外の方：いったん持ち帰り、LINEで再配達の日時をご相談します。',
     );
   } else {
@@ -159,6 +160,7 @@ export function policySections(s) {
       '買い物をしたあとのキャンセルはできません。商品代金と配達料をお支払いいただき、商品はお届けします（返品はできません）。',
     ]],
     ['お届けのとき・不在のとき', absent],
+    ['お支払い', [CONFIG.FEE_NOTE]],
   ];
 }
 
@@ -181,6 +183,7 @@ export function orderText(order, slot, settings, heading) {
     ...(order.stairs ? ['3階以上・エレベーターなし'] : []),
     `不在のとき：${order.okihai ? '置き配でOK' : '持ち帰り'}`,
     `配達料：${Number(order.fee).toLocaleString()}円（商品代金は別。${Number(settings.spendLimit).toLocaleString()}円まで）`,
+    `お支払い：お届けのときに${CONFIG.PAYMENT}`,
     ...(order.memo ? [`メモ：${order.memo}`] : []),
   ].join('\n');
 }

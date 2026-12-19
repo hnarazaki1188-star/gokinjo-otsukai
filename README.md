@@ -1,4 +1,4 @@
-# ご近所おつかい便 LINE予約（試作）
+# ご近所お使いサービス LINE予約（試作）
 
 仕様の叩き台: https://claude.ai/artifact/VfWgtr81wmJW8q97beToMs
 

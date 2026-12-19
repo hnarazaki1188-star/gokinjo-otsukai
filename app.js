@@ -64,7 +64,7 @@ function storeTypeButtons() {
 
 function feeHtml(fee) {
   return `<div class="card">
-    <div class="order-head"><strong>お支払い（お届けのとき）</strong></div>
+    <div class="order-head"><strong>お支払い（お届けのとき・${esc(CONFIG.PAYMENT)}）</strong></div>
     <dl class="sum fee">
       ${fee.lines.map(([name, v]) => `<dt>${esc(name)}</dt><dd>${yen(v)}</dd>`).join('')}
       <dt><strong>配達料</strong></dt><dd><strong>${yen(fee.total)}</strong></dd>
