@@ -74,6 +74,20 @@ export function slotStateError(state, mode) {
   return err;
 }
 
+// 品切れのとき（予約全体のルール）。商品ごとに「代わりNG」を付けたものは、どれを選んでも買わない
+export const STOCKOUT = {
+  auto: 'おまかせ（似た商品を選んで買う）',
+  ask: 'LINEで確認してほしい（5分返事がなければ買わない）',
+  skip: '買わない（その商品はなしで届ける）',
+};
+
+// ビデオ通話ができないとき（撮影できないお店・混んでいるとき）
+export const VIDEO_FALLBACK = {
+  photo: '写真を送ってほしい',
+  voice: '音声通話でOK',
+  auto: 'おまかせ',
+};
+
 // 配達料の計算。storeType: conv = コンビニ / super = ドラッグストア・スーパー / both = 両方
 export const STORE_TYPES = {
   conv: 'コンビニ',
@@ -101,7 +115,7 @@ export function canCancel(order, slot, settings, now = new Date()) {
 export function buildOrder(form, settings) {
   const mode = form.mode === 'video' ? 'video' : 'list';
   const items = (form.items || [])
-    .map((it) => ({ store: (it.store || '').trim(), name: (it.name || '').trim(), qty: Math.max(1, Number(it.qty) || 1), substituteOk: !!it.substituteOk }))
+    .map((it) => ({ store: (it.store || '').trim(), name: (it.name || '').trim(), qty: Math.max(1, Number(it.qty) || 1), substituteOk: it.noSub !== undefined ? !it.noSub : it.substituteOk !== false }))
     .filter((it) => it.name);
   const wishes = mode === 'video' ? (form.wishes || '').trim() : '';
   const store = mode === 'video' ? (form.store || '').trim() : '';
@@ -123,6 +137,8 @@ export function buildOrder(form, settings) {
   return {
     mode, items: mode === 'video' ? [] : items, wishes, store, storeType, stairs,
     okihai: !!settings.okihai && !!form.okihai,
+    stockout: mode === 'list' && STOCKOUT[form.stockout] ? form.stockout : 'auto',
+    videoFallback: mode === 'video' && VIDEO_FALLBACK[form.videoFallback] ? form.videoFallback : '',
     weight: orderWeight(mode, settings),
     fee: fee.total, feeLines: fee.lines,
     zip: fmtZip(normalizeZip(form.zip)), address: form.address.trim(), phone: form.phone.trim(), memo: (form.memo || '').trim(),
@@ -160,6 +176,15 @@ export function policySections(s) {
       '買い物をしたあとのキャンセルはできません。商品代金と配達料をお支払いいただき、商品はお届けします（返品はできません）。',
     ]],
     ['お届けのとき・不在のとき', absent],
+    ['品切れのとき', [
+      '品切れの商品は、予約のときに選んだ方法で対応します。「代わりNG」にした商品は、品切れなら買いません。',
+      '代わりの商品が元の商品より高くなるときは、LINEでご連絡します。',
+      'すべての商品が買えなかったときは、配達料はいただきません。',
+    ]],
+    ['ビデオ通話', [
+      '店内のビデオ通話は、お店の方針に従って行います。撮影できないお店や混んでいるときは、予約のときに選んだ方法（写真をLINEで送る・音声通話など）で確認します。',
+      'ほかのお客さんや店員さんが映らないように、棚だけを映します。',
+    ]],
     ['お支払い', [CONFIG.FEE_NOTE]],
   ];
 }
@@ -181,6 +206,9 @@ export function orderText(order, slot, settings, heading) {
     ...detail,
     `届け先：〒${order.zip} ${order.address}`,
     ...(order.stairs ? ['3階以上・エレベーターなし'] : []),
+    ...(order.mode === 'video'
+      ? [`ビデオ通話ができないとき：${VIDEO_FALLBACK[order.videoFallback] || VIDEO_FALLBACK.photo}`]
+      : [`品切れのとき：${STOCKOUT[order.stockout] || STOCKOUT.auto}`]),
     `不在のとき：${order.okihai ? '置き配でOK' : '持ち帰り'}`,
     `配達料：${Number(order.fee).toLocaleString()}円（商品代金は別。${Number(settings.spendLimit).toLocaleString()}円まで）`,
     `お支払い：お届けのときに${CONFIG.PAYMENT}`,

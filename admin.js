@@ -1,6 +1,7 @@
 // 運営者用の管理画面（スマホで配達中も操作する想定）
 import { CONFIG } from './config.js';
 import * as store from './store.js';
+import { STOCKOUT, VIDEO_FALLBACK } from './rules.js';
 import { esc, today, addDays, fmtDate, itemLine, STATUS, NEXT_STATUS, DOW_LABELS, normalizeZip } from './util.js';
 
 const $main = document.getElementById('main');
@@ -66,6 +67,7 @@ function orderCard(o) {
         <dt>電話</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd>
         ${o.storeType ? `<dt>お店</dt><dd>${esc(store.STORE_TYPES[o.storeType] || '')}</dd>` : ''}
         ${o.stairs ? '<dt>階段</dt><dd>3階以上・エレベーターなし</dd>' : ''}
+        ${o.mode === 'video' ? `<dt>通話NG時</dt><dd><strong>${esc(VIDEO_FALLBACK[o.videoFallback] || VIDEO_FALLBACK.photo)}</strong></dd>` : `<dt>品切れ時</dt><dd><strong>${esc(STOCKOUT[o.stockout] || STOCKOUT.auto)}</strong></dd>`}
         <dt>不在時</dt><dd>${o.okihai ? '<strong>置き配でOK</strong>（写真をLINEで送る）' : '持ち帰り'}</dd>
         ${o.fee !== undefined ? `<dt>配達料</dt><dd><strong>${o.fee.toLocaleString()}円</strong>＋商品代金</dd>` : ''}
         ${o.memo ? `<dt>メモ</dt><dd>${esc(o.memo)}</dd>` : ''}

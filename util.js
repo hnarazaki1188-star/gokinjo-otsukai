@@ -70,5 +70,5 @@ export function checkArea(zip, areaZips) {
 
 export function itemLine(it) {
   const store = it.store ? `${it.store}　` : '';
-  return `${store}${it.name} ×${it.qty}${it.substituteOk ? '（代替OK）' : '（代替NG）'}`;
+  return `${store}${it.name} ×${it.qty}${it.substituteOk === false ? '（代わりNG）' : ''}`;
 }

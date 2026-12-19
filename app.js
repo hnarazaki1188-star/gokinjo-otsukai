@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import * as store from './store.js';
 import { getCustomer, isDemoUser, setDemoUserName, newDemoUser, sendToChat } from './auth.js';
-import { orderText, policySections } from './rules.js';
+import { orderText, policySections, STOCKOUT, VIDEO_FALLBACK } from './rules.js';
 import { lookupAddress } from './zip.js';
 import { esc, today, addDays, fmtDate, slotLabel, itemLine, STATUS, checkArea, normalizeZip } from './util.js';
 
@@ -24,11 +24,11 @@ const st = {
   busy: false,
 };
 
-const emptyItem = () => ({ store: '', name: '', qty: 1, substituteOk: true });
+const emptyItem = () => ({ store: '', name: '', qty: 1, noSub: false });
 
 async function newDraft() {
   const u = await store.getUser(st.user.id);
-  return { items: [emptyItem()], store: '', wishes: '', zip: u?.zip || '', address: u?.address || '', phone: u?.phone || '', memo: '', storeType: 'conv', stairs: !!u?.stairs, okihai: false, agree: false };
+  return { items: [emptyItem()], store: '', wishes: '', zip: u?.zip || '', address: u?.address || '', phone: u?.phone || '', memo: '', storeType: 'conv', stairs: !!u?.stairs, okihai: false, agree: false, stockout: 'auto', videoFallback: 'photo' };
 }
 
 // 郵便番号の判定結果を、入力欄の横に出す文言
@@ -53,6 +53,12 @@ function updateZipMsg() {
 const areaNoteHtml = () => (st.settings.areaNote ? `配達エリア：${esc(st.settings.areaNote)}` : '');
 
 const yen = (n) => `${Number(n || 0).toLocaleString()}円`;
+
+// 選択肢のプルダウン（品切れのとき・ビデオ通話ができないとき）
+function optionSelect(id, field, options, value) {
+  return `<select id="${id}" data-field="${field}">${Object.entries(options)
+    .map(([k, label]) => `<option value="${k}" ${k === value ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+}
 
 function storeTypeButtons() {
   return Object.entries(store.STORE_TYPES).map(([k, label]) => {
@@ -178,7 +184,7 @@ async function renderForm() {
         <input type="number" min="1" max="99" inputmode="numeric" aria-label="個数" data-item="${i}" data-field="qty" value="${esc(it.qty)}">
       </div>
       <div class="foot">
-        <label class="check"><input type="checkbox" data-item="${i}" data-field="substituteOk" ${it.substituteOk ? 'checked' : ''}>品切れなら似た商品でOK</label>
+        <label class="check"><input type="checkbox" data-item="${i}" data-field="noSub" ${it.noSub ? 'checked' : ''}>この商品は代わりNG（品切れなら買わない）</label>
         ${st.draft.items.length > 1 ? `<button class="linkbtn" data-action="rm-item" data-i="${i}">削除</button>` : ''}
       </div>
     </div>`).join('');
@@ -198,10 +204,15 @@ async function renderForm() {
     <label class="f" for="vstore">お店（任意）</label>
     <input id="vstore" type="text" list="stores" data-field="store" placeholder="例：ローソン" value="${esc(st.draft.store)}">
     <label class="f" for="wishes">欲しいもののメモ</label>
-    <textarea id="wishes" data-field="wishes" placeholder="例：新作のスイーツを見たい。夜ごはんになるもの。予算2,000円くらい">${esc(st.draft.wishes)}</textarea>` : `
+    <textarea id="wishes" data-field="wishes" placeholder="例：新作のスイーツを見たい。夜ごはんになるもの。予算2,000円くらい">${esc(st.draft.wishes)}</textarea>
+    <label class="f" for="vfall">ビデオ通話ができないとき（撮影できないお店・混んでいるとき）</label>
+    ${optionSelect('vfall', 'videoFallback', VIDEO_FALLBACK, st.draft.videoFallback)}` : `
     <h2>買ってほしい商品</h2>
     ${items}
-    <button class="btn small" data-action="add-item">＋ 商品を追加</button>`}
+    <button class="btn small" data-action="add-item">＋ 商品を追加</button>
+    <label class="f" for="stockout">品切れのとき</label>
+    ${optionSelect('stockout', 'stockout', STOCKOUT, st.draft.stockout)}
+    <p class="sub">代わりの商品が高くなるときは、LINEでご連絡します。</p>`}
     <h2>届け先</h2>
     <label class="f" for="zip">郵便番号</label>
     <div class="zipline">
@@ -243,6 +254,7 @@ async function renderConfirm() {
         ${what}
         <dt>届け先</dt><dd>〒${esc(d.zip)} ${esc(d.address)}</dd>
         <dt>電話</dt><dd>${esc(d.phone)}</dd>
+        ${st.mode === 'video' ? `<dt>通話NG時</dt><dd>${esc(VIDEO_FALLBACK[d.videoFallback])}</dd>` : `<dt>品切れ時</dt><dd>${esc(STOCKOUT[d.stockout])}</dd>`}
         <dt>不在時</dt><dd>${st.settings.okihai && d.okihai ? '置き配でOK' : '持ち帰り'}</dd>
         ${d.memo.trim() ? `<dt>メモ</dt><dd>${esc(d.memo)}</dd>` : ''}
       </dl>
@@ -327,6 +339,7 @@ async function renderList() {
       <p class="sub">届け先：${o.zip ? `〒${esc(o.zip)} ` : ''}${esc(o.address)}</p>
       ${o.fee !== undefined ? `<p class="sub">配達料：${yen(o.fee)}＋商品代金</p>` : ''}
       ${o.okihai ? '<p class="sub">不在のとき：置き配でOK</p>' : ''}
+      <p class="sub">${o.mode === 'video' ? `ビデオ通話ができないとき：${esc(VIDEO_FALLBACK[o.videoFallback] || VIDEO_FALLBACK.photo)}` : `品切れのとき：${esc(STOCKOUT[o.stockout] || STOCKOUT.auto)}`}</p>
       ${o.canCancel ? `<div class="actions"><button class="btn small danger" data-action="cancel" data-id="${o.id}">キャンセルする</button></div>` : ''}
     </div>`).join('');
 }
