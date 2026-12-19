@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// ご近所おつかい便 の Firestore セキュリティルール。
+// Firebase のコンソール > Firestore Database > ルール に、この中身をそのまま貼って「公開」する。
+//
+// ・お客さん：匿名ログイン。自分の注文と届け先だけ読み書きできる。
+// ・管理する人：admins/{uid} のドキュメントがある人。すべて読み書きできる。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // 管理する人の一覧（コンソールで手で作る。アプリからは書けない）
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // 設定は誰でも読める（料金やエリアを画面に出すため）。変えられるのは管理する人だけ。
+    match /config/settings {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /config/meta {
+      allow read, write: if isAdmin();
+    }
+
+    // 受付番号の連番。お客さんは1つ増やすことだけできる。
+    match /config/counter {
+      allow read: if signedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+            && onlyChanges(['order'])
+            && request.resource.data.order == resource.data.order + 1);
+    }
+
+    // 時間枠。お客さんは予約とキャンセルのときに件数（used / booked）だけ変えられる。
+    match /slots/{slotId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+            && onlyChanges(['used', 'booked'])
+            && request.resource.data.used >= 0
+            && request.resource.data.used <= resource.data.capacity
+            && request.resource.data.booked >= 0);
+    }
+
+    // 注文。お客さんは自分の注文を作る・見る・（受付中なら）キャンセルするだけ。
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'received';
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.uid == request.auth.uid
+            && resource.data.status == 'received'
+            && request.resource.data.status == 'cancelled'
+            && onlyChanges(['status', 'updatedAt']));
+      allow delete: if false;
+    }
+
+    // お客さんの届け先。本人と管理する人だけ。
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}
